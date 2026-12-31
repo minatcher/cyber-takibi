@@ -76,7 +76,7 @@ export default {
         this.windDir = 'South Westerly'
       } else if (this.weather.windDeg > 157.5) {
         this.windDir = 'Southerly'
-      } else if (this.weather.windDeg > 122.5) {
+      } else if (this.weather.windDeg > 112.5) {
         this.windDir = 'South Easterly'
       } else if (this.weather.windDeg > 67.5) {
         this.windDir = 'Easterly'
@@ -90,8 +90,14 @@ export default {
     calcSunTime() {
       const sunriseUTC = new Date(this.weather.sunrise * 1000)
       const sunsetUTC = new Date(this.weather.sunset * 1000)
-      this.sunrise = sunriseUTC.getHours() + ':' + sunriseUTC.getMinutes()
-      this.sunset = sunsetUTC.getHours() + ':' + sunsetUTC.getMinutes()
+      this.sunrise =
+        sunriseUTC.getHours() +
+        ':' +
+        String(sunriseUTC.getMinutes()).padStart(2, '0')
+      this.sunset =
+        sunsetUTC.getHours() +
+        ':' +
+        String(sunsetUTC.getMinutes()).padStart(2, '0')
     },
   },
 }

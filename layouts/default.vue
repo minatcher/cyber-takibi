@@ -17,7 +17,7 @@
           <toggle-button
             v-model="toggleSound"
             :color="{
-              ckecked: 'rgba(255, 255, 255, 0.8)',
+              checked: 'rgba(255, 255, 255, 0.8)',
               unchecked: 'rgba(255, 255, 255, 0.4)',
             }"
             :width="44"
@@ -29,7 +29,7 @@
           <toggle-button
             v-model="toggleMic"
             :color="{
-              ckecked: 'rgba(255, 255, 255, 0.8)',
+              checked: 'rgba(255, 255, 255, 0.8)',
               unchecked: 'rgba(255, 255, 255, 0.4)',
             }"
             :width="44"
@@ -72,10 +72,13 @@ export default {
   async beforeMount() {
     const position = await this.getPosition()
     if (position !== null) {
-      // fetch weather data
-      this.render = await this.initWeather(position.coords)
-    } else {
-      // use defined weather
+      try {
+        this.render = await this.initWeather(position.coords)
+      } catch (error) {
+        window.console.error('Failed to initialize weather', error)
+      }
+    }
+    if (!this.render) {
       this.setRndVal()
       this.render = await this.defineWeather(this.values)
     }

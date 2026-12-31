@@ -42,7 +42,7 @@ export default class drawRain {
         `0.${this.getRndVal(70, 50)}s`
 
     frontDrop.appendChild(stem)
-    backDrop.appendChild(stem)
+    backDrop.appendChild(stem.cloneNode(true))
     this.fragFront.appendChild(frontDrop)
     this.fragBack.appendChild(backDrop)
   }

@@ -23,10 +23,8 @@ export default class Sky {
     this.arcY = this.vertR + 100
     const sunriseUTC = new Date(this.weather.sunrise * 1000)
     const sunsetUTC = new Date(this.weather.sunset * 1000)
-    this.sunrise =
-      sunriseUTC.getHours() + '.' + Math.round(sunriseUTC.getMinutes() * 1.66)
-    this.sunset =
-      sunsetUTC.getHours() + '.' + Math.round(sunsetUTC.getMinutes() * 1.66)
+    this.sunrise = sunriseUTC.getHours() + sunriseUTC.getMinutes() / 60
+    this.sunset = sunsetUTC.getHours() + sunsetUTC.getMinutes() / 60
     this.clock = 0
     this.time = null
     this.horit = null
@@ -34,7 +32,8 @@ export default class Sky {
   }
 
   calcPosition() {
-    this.time = (this.clock - this.sunrise) / (this.sunset - this.sunrise)
+    const dayLength = Math.max(this.sunset - this.sunrise, 1)
+    this.time = (this.clock - this.sunrise) / dayLength
     const angle = (Math.PI / 5) * 6 + (Math.PI / 5) * 4 * this.time
     this.horit = this.arcX + this.horitR * Math.cos(angle)
     this.vert = this.arcY + this.vertR * Math.sin(angle)
@@ -42,11 +41,19 @@ export default class Sky {
 
   generateSky() {
     const timeDomain = Math.max(0, Math.min(1, this.time))
+    const dayLength = Math.max(this.sunset - this.sunrise, 1)
+    const sourceX = Math.min(
+      Math.max(
+        0,
+        this.skyImg.width * timeDomain +
+          ((timeDomain < 0.5 ? 1 : -1) * 120 * 24) / dayLength
+      ),
+      Math.max(0, this.skyImg.width - 3)
+    )
     this.ctx.clearRect(0, 0, this.cnv.width, this.cnv.height)
     this.ctx.drawImage(
       this.skyImg,
-      this.skyImg.width * timeDomain +
-        ((timeDomain < 0.5 ? 1 : -1) * 120 * 24) / (this.sunset - this.sunrise),
+      sourceX,
       0,
       3,
       this.skyImg.height,
@@ -69,9 +76,7 @@ export default class Sky {
   run() {
     this.skyImg.onload = () => {
       const date = new Date()
-      this.clock = Number(
-        date.getHours() + '.' + Math.round(date.getMinutes() * 1.66)
-      )
+      this.clock = date.getHours() + date.getMinutes() / 60
       this.calcPosition()
       this.generateSky()
       if (this.vert < this.cnv.height / 2 && this.weather.clouds < 50) {
@@ -84,7 +89,7 @@ export default class Sky {
   runDemo(stepUnit) {
     // window.console.log(this.clock)
     this.clock += stepUnit
-    if (this.clock > 23.59) this.clock = 0
+    if (this.clock >= 24) this.clock = 0
     this.calcPosition()
     this.generateSky()
     if (this.vert < this.cnv.height / 2) this.generateSun()

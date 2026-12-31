@@ -1,13 +1,15 @@
 <template>
-  <section>
+  <section class="background">
     <img
+      v-if="!backgroundImageFailed"
       id="bg_img"
+      src="https://images.unsplash.com/photo-1589411407928-2c3398d3e80c"
       :style="{
         filter: brightness,
         maxWidth: width + resizeRange + 'px',
         minWidth: width - resizeRange + 'px',
       }"
-      src="https://images.unsplash.com/photo-1589411407928-2c3398d3e80c"
+      @error="backgroundImageFailed = true"
     />
     <canvas ref="cnv" class="sky"></canvas>
   </section>
@@ -24,6 +26,7 @@ export default {
       minWidth: 600,
       resizeRange: 250,
       brightness: 'brightness(80%)',
+      backgroundImageFailed: false,
     }
   },
   beforeMount() {
@@ -47,6 +50,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.background {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #17202a, #3a2d3a);
+}
 #bg_img {
   position: absolute;
   width: 100%;
@@ -55,6 +63,7 @@ export default {
   object-fit: fill;
   transform: translateX(-50%);
   user-select: none;
+  background: #17202a;
 }
 .sky {
   display: block;
