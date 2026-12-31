@@ -31,7 +31,6 @@ export default {
   // Plugins to run before rendering page: https://go.nuxtjs.dev/config-plugins
   plugins: [
     { src: '~plugins/three.js', mode: 'client' },
-    { src: '~plugins/store.js', mode: 'client' },
     { src: '~plugins/toggleButton.js', mode: 'client' },
   ],
 
@@ -57,15 +56,8 @@ export default {
   build: {
     extend(config, ctx) {
       config.module.rules.push({
-        test: /\.(vert|frag|)$/i,
+        test: /\.(vert|frag)$/i,
         use: ['raw-loader'],
-      })
-      config.module.rules.push({
-        test: /\.(ogg|mp3|wav|mpe?g)$/i,
-        loader: 'file-loader',
-        options: {
-          name: '[path][name].[ext]',
-        },
       })
     },
   },

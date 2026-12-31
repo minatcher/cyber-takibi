@@ -23,7 +23,6 @@ import { mapGetters } from 'vuex'
 import Common from './Common'
 import Fire from './Fire'
 import AudioAnalyze, { GetResult } from './AudioAnalyze'
-import sound from '~/static/bonfire.mp3'
 export default {
   name: 'ArtworkIndex',
   props: {
@@ -131,7 +130,7 @@ export default {
     this.width = window.innerWidth
     this.height = window.innerHeight
 
-    this.fireSound = new Audio(sound)
+    this.fireSound = new Audio('./bonfire.mp3')
     this.fireSound.loop = true
     this.fireSound.volume = 0.7
   },

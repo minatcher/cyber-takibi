@@ -15,8 +15,6 @@
 <script>
 import { mapGetters } from 'vuex'
 import Rain from './Rain'
-import sound1 from '~/static/wind.mp3'
-import sound2 from '~/static/rain.mp3'
 export default {
   name: 'EffectsIndex',
   props: {
@@ -82,7 +80,7 @@ export default {
   mounted() {
     this.weather = this.getValues()
 
-    this.windSound = new Audio(sound1)
+    this.windSound = new Audio('./wind.mp3')
     this.windSound.loop = true
     this.maxWindVolume = Math.min(this.weather.windSpeed * 0.1, 1.0)
 
@@ -92,7 +90,7 @@ export default {
         this.$refs.front,
         this.$refs.back
       )
-      this.rainSound = new Audio(sound2)
+      this.rainSound = new Audio('./rain.mp3')
       this.rainSound.loop = true
       this.rainSound.volume = Math.min(this.weather.rain * 0.05, 0.5)
     }
