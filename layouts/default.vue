@@ -25,7 +25,7 @@
             :height="20"
           />
         </div>
-        <div class="toggleButton" :style="{ opacity: mic ? 1 : 0.3 }">
+        <div class="toggleButton">
           <p>Interactive Mode<br />(microphone inputs)</p>
           <toggle-button
             v-model="toggleMic"
@@ -39,6 +39,9 @@
         </div>
         <p v-if="!mic" class="alert">
           Interactive Mode requires permission to access microphone.
+        </p>
+        <p class="mic-input-volume">
+          Mic input (RMS): {{ micInputLevel.rms.toFixed(4) }}
         </p>
       </div>
     </div>
@@ -167,6 +170,11 @@ export default {
         font-size: 10px;
         text-align: right;
         color: crimson;
+      }
+      .mic-input-volume {
+        margin-top: 8px;
+        font-size: 10px;
+        text-align: right;
       }
     }
   }

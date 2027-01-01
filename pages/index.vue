@@ -10,7 +10,7 @@
     </p>
     <div class="details">
       <div class="icon location"></div>
-      <p class="description">{{ weather.city }}</p>
+      <p class="description" style="text-align: left;">{{ weather.city }}</p>
     </div>
     <a
       class="map-attribution"
@@ -28,9 +28,6 @@
       <div class="icon sun"></div>
       <p class="value">sunrise {{ sunrise }}<br />sunset {{ sunset }}</p>
     </div>
-    <p class="mic-input-volume">
-      Mic input (RMS): {{ micInputLevel.rms.toFixed(4) }}
-    </p>
   </section>
 </template>
 
@@ -38,7 +35,6 @@
 import { mapGetters } from 'vuex'
 export default {
   name: 'IndexPage',
-  inject: ['micInputLevel'],
   data() {
     return {
       weather: null,
@@ -169,6 +165,7 @@ export default {
     font-size: 15px;
     margin: 15px 0;
     text-align: center;
+    min-width: 100px;
   }
 
   .details {
@@ -200,11 +197,6 @@ export default {
       font-weight: 400;
       line-height: 150%;
     }
-  }
-  .mic-input-volume {
-    margin-top: 8px;
-    font-size: 10px;
-    text-align: center;
   }
   .map-attribution {
     margin-top: -10px;
