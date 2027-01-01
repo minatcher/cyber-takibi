@@ -333,7 +333,13 @@ export default {
     height: auto;
     transform: translate(-50%, -50%);
     opacity: 0.95;
-    // width: 100vw;
+  }
+}
+
+@media (max-width: 767px) {
+  .artwork__canvas {
+    width: 80vw;
+    top: 55%;
   }
 }
 </style>

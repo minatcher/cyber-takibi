@@ -6,8 +6,6 @@
       :src="backgroundImage"
       :style="{
         filter: brightness,
-        maxWidth: width + resizeRange + 'px',
-        minWidth: width - resizeRange + 'px',
       }"
       @error="backgroundImageFailed = true"
     />
@@ -113,7 +111,7 @@ export default {
   width: 100%;
   height: 100%;
   left: 50%;
-  object-fit: fill;
+  object-fit: cover;
   transform: translateX(-50%);
   user-select: none;
   background: #17202a;
