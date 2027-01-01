@@ -35,43 +35,19 @@ export default {
       windSound: null,
       maxWindVolume: 1.0,
       rainSound: null,
+      weather: null,
     }
-  },
-  computed: {
-    switchWindSound() {
-      if (this.distortAngle !== 0 && this.soundToggle) {
-        this.windSound.play()
-      } else {
-        this.windSound.pause()
-      }
-      window.console.log(this.windSound.paused)
-      return this.windSound.paused
-    },
-    switchRainSound() {
-      if (this.soundToggle) {
-        this.rainSound.play()
-      } else {
-        this.rainSound.pause()
-      }
-      window.console.log(this.rainSound.paused)
-      return this.rainSound.paused
-    },
   },
   watch: {
     distortAngle() {
-      this.windSoundState = this.switchWindSound
-      if (this.windSoundState) {
-        this.windSound.currentTime = 0
-      } else {
-        this.windSound.volume =
-          this.maxWindVolume * (Math.abs(this.distortAngle) / 45)
-      }
+      this.updateWindSound()
     },
     soundToggle() {
-      if (this.weather.rain > 1) {
-        this.rainSoundState = this.switchRainSound
-      }
+      this.updateSoundPlayback()
     },
+  },
+  created() {
+    this.rainEffect = null
   },
   beforeMount() {
     this.width = window.innerWidth
@@ -85,7 +61,7 @@ export default {
     this.maxWindVolume = Math.min(this.weather.windSpeed * 0.1, 1.0)
 
     if (this.weather.rain > 1) {
-      this.effect = new Rain(
+      this.rainEffect = new Rain(
         this.weather.rain,
         this.$refs.front,
         this.$refs.back
@@ -94,9 +70,63 @@ export default {
       this.rainSound.loop = true
       this.rainSound.volume = Math.min(this.weather.rain * 0.05, 0.5)
     }
+    this.updateSoundPlayback()
+  },
+  beforeDestroy() {
+    if (this.windSound) {
+      this.windSound.pause()
+    }
+    if (this.rainSound) {
+      this.rainSound.pause()
+    }
   },
   methods: {
     ...mapGetters('weather', ['getValues']),
+
+    updateSoundPlayback() {
+      this.updateWindSound()
+      this.updateRainSound()
+    },
+
+    updateWindSound() {
+      if (!this.windSound) {
+        return
+      }
+      if (this.distortAngle !== 0 && this.soundToggle) {
+        this.windSound.volume =
+          this.maxWindVolume * Math.min(Math.abs(this.distortAngle) / 45, 1)
+        if (this.windSound.paused) {
+          this.playSound(this.windSound, 'wind')
+        }
+      } else {
+        this.windSound.pause()
+        this.windSound.currentTime = 0
+      }
+    },
+
+    updateRainSound() {
+      if (!this.rainSound) {
+        return
+      }
+      if (this.soundToggle) {
+        this.playSound(this.rainSound, 'rain')
+      } else {
+        this.rainSound.pause()
+      }
+    },
+
+    playSound(sound, name) {
+      try {
+        const playPromise = sound.play()
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((error) => {
+            window.console.warn(`Unable to play ${name} audio`, error)
+          })
+        }
+      } catch (error) {
+        window.console.warn(`Unable to play ${name} audio`, error)
+      }
+    },
   },
 }
 </script>

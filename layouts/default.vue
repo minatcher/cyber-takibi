@@ -7,6 +7,7 @@
         :sound-toggle.sync="toggleSound"
         :mic-toggle.sync="toggleMic"
         @micAccess="mic = $event"
+        @mic-volume="updateMicVolume"
         @distortDeg="deg = $event"
       />
       <Effects :sound-toggle.sync="toggleSound" :distort-angle.sync="deg" />
@@ -47,8 +48,16 @@
 <script>
 import { mapActions } from 'vuex'
 export default {
+  provide() {
+    return {
+      micInputLevel: this.micInputLevel,
+    }
+  },
   data() {
     return {
+      micInputLevel: {
+        rms: 0,
+      },
       render: false,
       values: {
         sunrise: 1674942215,
@@ -89,6 +98,10 @@ export default {
   },
   methods: {
     ...mapActions('weather', ['initWeather', 'defineWeather']),
+
+    updateMicVolume(rms) {
+      this.micInputLevel.rms = rms
+    },
 
     setRndVal() {
       this.values.rain = Math.round(this.generateRndVal(0, 8))

@@ -20,6 +20,9 @@
       <div class="icon sun"></div>
       <p class="value">sunrise {{ sunrise }}<br />sunset {{ sunset }}</p>
     </div>
+    <p class="mic-input-volume">
+      Mic input (RMS): {{ micInputLevel.rms.toFixed(4) }}
+    </p>
   </section>
 </template>
 
@@ -27,6 +30,7 @@
 import { mapGetters } from 'vuex'
 export default {
   name: 'IndexPage',
+  inject: ['micInputLevel'],
   data() {
     return {
       weather: null,
@@ -188,6 +192,11 @@ export default {
       font-weight: 300;
       line-height: 150%;
     }
+  }
+  .mic-input-volume {
+    margin-top: 8px;
+    font-size: 10px;
+    text-align: center;
   }
 }
 </style>

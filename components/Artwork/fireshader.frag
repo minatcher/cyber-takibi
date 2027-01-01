@@ -8,6 +8,11 @@ uniform vec4 noiseScale;
 uniform float magnitude;
 uniform float lacunarity;
 uniform float gain;
+uniform float uWindTilt;
+uniform float uFireStrength;
+uniform float uAlphaMax;
+uniform vec3 uColorMax;
+uniform float uMaxColorSamples;
 
 uniform sampler2D fireTex;
 
@@ -124,6 +129,7 @@ vec2 st = vec2(sqrt(dot(p.xz, p.xz)), p.y);
 
 if(st.x <= 0.0 || st.x >= 1.0 || st.y <= 0.0 || st.y >= 1.0) return vec4(0.0);
 
+float bottomFade = smoothstep(0.0, 0.22, st.y);
 p.y -= (seed + time) * scale.w;
 p *= scale.xyz;
 
@@ -131,7 +137,10 @@ st.y += sqrt(st.y) * magnitude * turbulence(p);
 
 if(st.y <= 0.0 || st.y >= 1.0) return vec4(0.0);
 
-return texture2D(fireTex, st);
+float radialFade = 1.0 - smoothstep(0.55, 1.0, st.x);
+float topFade = 1.0 - smoothstep(0.88, 1.0, st.y);
+vec4 fire = texture2D(fireTex, st);
+return fire * bottomFade * radialFade * topFade;
 }
 
 vec3 localize(vec3 p) {
@@ -144,19 +153,28 @@ vec3 rayDir = normalize(rayPos - cameraPosition);
 float rayLen = 0.0288 * length(scale.xyz);
 
 vec4 col = vec4(0.0);
+float colorSampleCount = 0.0;
 
 for(int i = 0; i < ITERATIONS; i++) {
+if(colorSampleCount >= uMaxColorSamples) break;
+
 rayPos += rayDir * rayLen;
 
 vec3 lp = localize(rayPos);
 
 lp.y += 0.5;
 lp.xz *= (1.3 + gain);
-lp.xy *= (0.7 + gain / 2.0);
-col += samplerFire(lp, noiseScale);
+lp.y *= (0.7 + gain / 2.0);
+lp.x -= uWindTilt * pow(max(lp.y, 0.0), 1.6) * 0.7;
+vec4 fireSample = samplerFire(lp, noiseScale);
+if(fireSample.a > 0.0) {
+col += fireSample;
+colorSampleCount += 1.0;
+}
 }
 
-col.a = col.r;
+col.rgb = min(col.rgb, uColorMax);
+col.a = clamp(col.r * 1.15 * uFireStrength, 0.0, uAlphaMax);
 
 gl_FragColor = col;
 }

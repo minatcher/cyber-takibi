@@ -5,6 +5,8 @@ import _fragmentShader from './fireshader.frag'
 export default class Fire {
   constructor(args, minWidth) {
     this.mesh = null
+    this.baseScale = null
+    this.basePosition = null
     this.init(args, minWidth)
   }
 
@@ -31,6 +33,36 @@ export default class Fire {
       magnitude: { type: 'f', value: 1.3 },
       lacunarity: { type: 'f', value: 2.0 },
       gain: { type: 'f', value: 0.5 },
+      uWindTilt: { type: 'f', value: 0.0 },
+      uFireStrength: { type: 'f', value: 1.0 },
+      uAlphaMax: {
+        type: 'f',
+        value:
+          args.alphaMax === undefined
+            ? 1.0
+            : Math.max(0, Math.min(1, args.alphaMax)),
+      },
+      uColorMax: {
+        type: 'v3',
+        value: new THREE.Vector3(
+          args.colorMax && args.colorMax.r !== undefined
+            ? Math.max(0, Math.min(1, args.colorMax.r))
+            : 1,
+          args.colorMax && args.colorMax.g !== undefined
+            ? Math.max(0, Math.min(1, args.colorMax.g))
+            : 1,
+          args.colorMax && args.colorMax.b !== undefined
+            ? Math.max(0, Math.min(1, args.colorMax.b))
+            : 1
+        ),
+      },
+      uMaxColorSamples: {
+        type: 'f',
+        value:
+          args.maxColorSamples === undefined
+            ? 10
+            : Math.floor(Math.max(0, Math.min(20, args.maxColorSamples))),
+      },
     }
 
     const fireMaterial = new THREE.ShaderMaterial({
@@ -57,13 +89,21 @@ export default class Fire {
     )
     this.mesh.position.set(0, 0.15, 1.0)
     if (window.innerWidth <= minWidth) {
-      const n = 1 - Math.pow(window.innerWidth / minWidth, 3)
+      const n = Math.max(0.68, window.innerWidth / minWidth)
       this.mesh.scale.set(n, n, n)
     }
+    this.baseScale = this.mesh.scale.clone()
+    this.basePosition = this.mesh.position.clone()
   }
 
   update(clock, args) {
     const invModelMatrix = this.mesh.material.uniforms.invModelMatrix.value
+    if (args && args.flameScale !== undefined) {
+      this.mesh.scale.copy(this.baseScale).multiplyScalar(args.flameScale)
+      this.mesh.position.copy(this.basePosition)
+      this.mesh.position.y +=
+        (this.mesh.scale.y - this.baseScale.y) / 2
+    }
     this.mesh.updateMatrixWorld(true)
     // invModelMatrix.getInverse(this.mesh.matrixWorld)
     invModelMatrix.copy(this.mesh.matrixWorld).invert()
@@ -75,6 +115,30 @@ export default class Fire {
       this.mesh.material.uniforms.magnitude.value = args.magnitude
       this.mesh.material.uniforms.gain.value = args.gain
       this.mesh.material.uniforms.noiseScale.value = args.noiseScale
+      if (args.windTilt !== undefined) {
+        this.mesh.material.uniforms.uWindTilt.value = args.windTilt
+      }
+      if (args.fireStrength !== undefined) {
+        this.mesh.material.uniforms.uFireStrength.value = args.fireStrength
+      }
+      if (args.alphaMax !== undefined) {
+        this.mesh.material.uniforms.uAlphaMax.value = Math.max(
+          0,
+          Math.min(1, args.alphaMax)
+        )
+      }
+      if (args.colorMax !== undefined) {
+        this.mesh.material.uniforms.uColorMax.value.set(
+          Math.max(0, Math.min(1, args.colorMax.r)),
+          Math.max(0, Math.min(1, args.colorMax.g)),
+          Math.max(0, Math.min(1, args.colorMax.b))
+        )
+      }
+      if (args.maxColorSamples !== undefined) {
+        this.mesh.material.uniforms.uMaxColorSamples.value = Math.floor(
+          Math.max(0, Math.min(20, args.maxColorSamples))
+        )
+      }
     }
 
     this.mesh.material.uniforms.invModelMatrix.value = invModelMatrix

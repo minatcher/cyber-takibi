@@ -1,77 +1,71 @@
 export default async function AudioAnalyze() {
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.mediaDevices ||
+    typeof navigator.mediaDevices.getUserMedia !== 'function'
+  ) {
+    if (typeof window !== 'undefined') {
+      window.console.warn('Microphone access is not supported')
+    }
+    return null
+  }
+
   let stream = null
+  let audioContext = null
+
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
     })
-  } catch (e) {
-    window.console.log(e, 'disable microphone')
-  }
-  return new Promise((resolve) => {
-    if (stream === null) {
-      resolve(stream)
-    } else {
-      try {
-        const audioContext = new AudioContext()
-        const audioSource = audioContext.createMediaStreamSource(stream)
-        const analyzer = audioContext.createAnalyser()
-        analyzer.fftSize = 128
-        // analyzer.minDecibels = min
-        // analyzer.maxDecibels = max
-        analyzer.smoothingTimeConstant = 0.1
-        audioSource.connect(analyzer)
-        const volumes = new Uint8Array(analyzer.frequencyBinCount)
 
-        resolve([analyzer, volumes, stream])
-      } catch (e) {
-        window.console.log(e)
-      }
+    if (!window.AudioContext) {
+      throw new Error('AudioContext is not supported')
     }
-  })
-}
 
-export function GetResult(obj) {
-  if (obj) {
-    obj[0].getByteFrequencyData(obj[1])
-    let volumeSum = 0
-    for (const volume of obj[1]) volumeSum += volume
-    return volumeSum / obj[1].length
-  } else {
+    audioContext = new window.AudioContext()
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume()
+    }
+
+    const audioSource = audioContext.createMediaStreamSource(stream)
+    const analyzer = audioContext.createAnalyser()
+    analyzer.fftSize = 2048
+    audioSource.connect(analyzer)
+
+    return {
+      analyzer,
+      waveform: new Float32Array(analyzer.fftSize),
+      stream,
+      audioContext,
+    }
+  } catch (error) {
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop())
+    }
+    if (audioContext && audioContext.state !== 'closed') {
+      audioContext.close().catch((closeError) => {
+        window.console.warn('Unable to close AudioContext', closeError)
+      })
+    }
+    window.console.warn('Unable to initialize microphone input', error)
     return null
   }
 }
 
-// export class NoiseFilter {
-//   constructor() {
-//     this.alpha = 1.8
-//     this.beta = 0.1
-//     this.noiseSum = 0
-//     // this.noise = null
-//   }
+export function getRms(audioData) {
+  if (!audioData || !audioData.waveform.length) {
+    return 0
+  }
 
-//   getNoise(obj) {
-//     if (obj) {
-//       const analyzer = obj[0]
-//       const volumes = obj[1]
-//       analyzer.getByteFrequencyData(volumes)
+  audioData.analyzer.getFloatTimeDomainData(audioData.waveform)
+  let sum = 0
+  for (const sample of audioData.waveform) {
+    sum += sample * sample
+  }
 
-//       const volumeSum = volumes.reduce((a, b) => {
-//         return a + b
-//       }, 0)
-//       if (this.noiseSum === 0) {
-//         // this.noise = volumes
-//         this.noiseSum = volumeSum
-//         return null
-//       }
-//       const xnr = volumeSum / this.noiseSum
-//       if (xnr > this.alpha) return this.noiseSum / volumes.length
-
-//       // for (let i = 0; i < volumes.length; i++) {
-//       //   this.noise[i] = (1 - this.beta) * this.noise[i] + this.beta * volumes[i]
-//       // }
-//       this.noiseSum = (1 - this.beta) * volumeSum + this.beta * this.noiseSum
-//       return this.noiseSum / volumes.length
-//     }
-//     return null
-//   }
-// }
+  return Math.min(1, Math.sqrt(sum / audioData.waveform.length))
+}
