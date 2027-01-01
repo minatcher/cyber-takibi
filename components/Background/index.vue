@@ -3,7 +3,7 @@
     <img
       v-if="!backgroundImageFailed"
       id="bg_img"
-      src="https://images.unsplash.com/photo-1589411407928-2c3398d3e80c"
+      :src="backgroundImage"
       :style="{
         filter: brightness,
         maxWidth: width + resizeRange + 'px',
@@ -28,6 +28,13 @@ export default {
       brightness: 'brightness(80%)',
       backgroundImageFailed: false,
     }
+  },
+  computed: {
+    backgroundImage() {
+      return this.getValues().temp <= 4
+        ? require('@/assets/images/takibi-background_winter.jpeg')
+        : require('@/assets/images/takibi-background_fall2.jpeg')
+    },
   },
   beforeMount() {
     window.console.log('background')
