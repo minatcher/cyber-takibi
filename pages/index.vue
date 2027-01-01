@@ -10,8 +10,16 @@
     </p>
     <div class="details">
       <div class="icon location"></div>
-      <p class="value">{{ weather.city }}</p>
+      <p class="description">{{ weather.city }}</p>
     </div>
+    <a
+      class="map-attribution"
+      href="https://www.openstreetmap.org/copyright"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      © OpenStreetMap
+    </a>
     <div class="details">
       <div class="icon wind"></div>
       <p class="value">{{ windDir }}<br />{{ weather.windSpeed }} m/s</p>
@@ -189,7 +197,7 @@ export default {
     .value {
       width: 100px;
       font-size: 10px;
-      font-weight: 300;
+      font-weight: 400;
       line-height: 150%;
     }
   }
@@ -197,6 +205,16 @@ export default {
     margin-top: 8px;
     font-size: 10px;
     text-align: center;
+  }
+  .map-attribution {
+    margin-top: -10px;
+    margin-bottom: 10px;
+    color: inherit;
+    font-size: 8px;
+    text-align: right;
+    font-weight: 300;
+    text-decoration: none;
+    font-style: italic;
   }
 }
 </style>

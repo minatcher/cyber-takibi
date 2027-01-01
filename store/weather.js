@@ -69,6 +69,74 @@ function requireFiniteNumber(value, field) {
   return value
 }
 
+const cityCache = new Map()
+
+async function getCityName(latitude, longitude) {
+  const fallback = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`
+  const cacheKey = `${latitude.toFixed(4)},${longitude.toFixed(4)}`
+  if (cityCache.has(cacheKey)) {
+    return cityCache.get(cacheKey)
+  }
+
+  const params = new URLSearchParams({
+    format: 'jsonv2',
+    lat: String(latitude),
+    lon: String(longitude),
+    zoom: '10',
+    addressdetails: '1',
+    'accept-language': 'en',
+  })
+  const controller =
+    typeof AbortController === 'undefined' ? null : new AbortController()
+  let timeoutId
+
+  try {
+    const timeout = new Promise((_resolve, reject) => {
+      timeoutId = setTimeout(() => {
+        if (controller) {
+          controller.abort()
+        }
+        reject(new Error('Reverse geocoding request timed out'))
+      }, 5000)
+    })
+    const request = fetch(
+        `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
+        {
+          referrerPolicy: 'strict-origin',
+          ...(controller ? { signal: controller.signal } : {}),
+        }
+      ).then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Reverse geocoding failed with status ${response.status}`
+          )
+        }
+        return response.json()
+      })
+    const result = await Promise.race([request, timeout])
+    const address = result && result.address
+    const city =
+      address &&
+      (address.city ||
+        address.town ||
+        address.village ||
+        address.municipality ||
+        address.hamlet ||
+        address.county)
+    if (typeof city !== 'string' || city.trim() === '') {
+      return fallback
+    }
+
+    cityCache.set(cacheKey, city)
+    return city
+  } catch (error) {
+    window.console.warn('Unable to resolve city name from coordinates', error)
+    return fallback
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
 export const actions = {
   async initWeather({ commit }, pos) {
     const latitude = requireFiniteNumber(pos.latitude, 'latitude')
@@ -88,6 +156,7 @@ export const actions = {
       timezone: 'auto',
       forecast_days: '1',
     })
+    const cityPromise = getCityName(latitude, longitude)
     const response = await fetch(
       `https://api.open-meteo.com/v1/forecast?${params.toString()}`
     )
@@ -127,7 +196,7 @@ export const actions = {
       temp: Math.round(
         requireFiniteNumber(current.temperature_2m, 'current.temperature_2m')
       ),
-      city: `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`,
+      city: await cityPromise,
       text: describeWeatherCode(
         requireFiniteNumber(current.weather_code, 'current.weather_code')
       ),
