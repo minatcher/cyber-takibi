@@ -25,32 +25,116 @@ export const mutations = {
   },
 }
 
+export function describeWeatherCode(code) {
+  const descriptions = {
+    0: 'Clear sky',
+    1: 'Mainly clear',
+    2: 'Partly cloudy',
+    3: 'Overcast',
+    45: 'Fog',
+    48: 'Rime fog',
+    51: 'Light drizzle',
+    53: 'Drizzle',
+    55: 'Heavy drizzle',
+    56: 'Light freezing drizzle',
+    57: 'Freezing drizzle',
+    61: 'Light rain',
+    63: 'Rain',
+    65: 'Heavy rain',
+    66: 'Light freezing rain',
+    67: 'Freezing rain',
+    71: 'Light snow',
+    73: 'Snow',
+    75: 'Heavy snow',
+    77: 'Snow grains',
+    80: 'Light rain showers',
+    81: 'Rain showers',
+    82: 'Violent rain showers',
+    85: 'Light snow showers',
+    86: 'Heavy snow showers',
+    95: 'Thunderstorm',
+    96: 'Thunderstorm with hail',
+    99: 'Heavy thunderstorm with hail',
+  }
+
+  return descriptions[code] || 'Unknown conditions'
+}
+
+function requireFiniteNumber(value, field) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new TypeError(
+      `Invalid Open-Meteo response: ${field} must be a number`
+    )
+  }
+  return value
+}
+
 export const actions = {
   async initWeather({ commit }, pos) {
+    const latitude = requireFiniteNumber(pos.latitude, 'latitude')
+    const longitude = requireFiniteNumber(pos.longitude, 'longitude')
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      throw new Error('Invalid coordinates for Open-Meteo request')
+    }
+
+    const params = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      current:
+        'temperature_2m,rain,snowfall,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code',
+      daily: 'sunrise,sunset',
+      wind_speed_unit: 'ms',
+      timeformat: 'unixtime',
+      timezone: 'auto',
+      forecast_days: '1',
+    })
     const response = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${pos.latitude}&lon=${pos.longitude}&lang=en&appid=023a905ab1d794b1cd2d23d7eb39e4e7`
+      `https://api.open-meteo.com/v1/forecast?${params.toString()}`
     )
+    if (!response.ok) {
+      throw new Error(`Open-Meteo request failed with status ${response.status}`)
+    }
     const result = await response.json()
 
-    return new Promise((resolve) => {
-      if (result) {
-        const values = {
-          sunrise: result.sys.sunrise,
-          sunset: result.sys.sunset,
-          rain: 'rain' in result ? result.rain['1h'] : 0,
-          clouds: result.clouds.all,
-          windSpeed: result.wind.speed,
-          windDeg: result.wind.deg,
-          snow: 'snow' in result ? result.snow['1h'] : 0,
-          temp: Math.round(result.main.temp - 273.15),
-          city: result.name,
-          text: result.weather[0].description,
-        }
-        window.console.log('apply current weather', values)
-        commit('setValues', values)
-      }
-      resolve(true)
-    })
+    if (
+      !result ||
+      !result.current ||
+      !result.daily ||
+      !Array.isArray(result.daily.sunrise) ||
+      !Array.isArray(result.daily.sunset) ||
+      result.daily.sunrise.length === 0 ||
+      result.daily.sunset.length === 0
+    ) {
+      throw new Error('Invalid Open-Meteo response structure')
+    }
+
+    const current = result.current
+    const windDirection = requireFiniteNumber(
+      current.wind_direction_10m,
+      'current.wind_direction_10m'
+    )
+    const values = {
+      sunrise: requireFiniteNumber(result.daily.sunrise[0], 'daily.sunrise[0]'),
+      sunset: requireFiniteNumber(result.daily.sunset[0], 'daily.sunset[0]'),
+      rain: requireFiniteNumber(current.rain, 'current.rain'),
+      clouds: requireFiniteNumber(current.cloud_cover, 'current.cloud_cover'),
+      windSpeed: requireFiniteNumber(
+        current.wind_speed_10m,
+        'current.wind_speed_10m'
+      ),
+      windDeg: ((windDirection % 360) + 360) % 360,
+      snow: requireFiniteNumber(current.snowfall, 'current.snowfall'),
+      temp: Math.round(
+        requireFiniteNumber(current.temperature_2m, 'current.temperature_2m')
+      ),
+      city: `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`,
+      text: describeWeatherCode(
+        requireFiniteNumber(current.weather_code, 'current.weather_code')
+      ),
+    }
+
+    commit('setValues', values)
+    return true
   },
   defineWeather({ commit }, val) {
     return new Promise((resolve) => {
