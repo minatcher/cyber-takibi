@@ -122,6 +122,9 @@ export default {
     }
     this.micRequestId += 1
     this.disposeAudioAnalyze()
+    if (this.fire && typeof this.fire.dispose === 'function') {
+      this.fire.dispose()
+    }
     if (this.fireSound) {
       this.fireSound.pause()
     }

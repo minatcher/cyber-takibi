@@ -26,7 +26,7 @@ export default class Common {
   }
 
   addScene(fire) {
-    this.scene.add(fire.mesh)
+    this.scene.add(fire.group || fire.mesh)
   }
 
   render() {
