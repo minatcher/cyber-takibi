@@ -26,6 +26,7 @@ jobs:
       - name: Build static files
         env:
           NODE_OPTIONS: --openssl-legacy-provider
+          NUXT_ROUTER_BASE: /cyber-takibi/
         run: yarn generate
 
       - name: Deploy to GitHub Pages

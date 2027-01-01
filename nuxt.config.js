@@ -5,9 +5,9 @@ export default {
   // Target: https://go.nuxtjs.dev/config-target
   target: 'static',
 
-  // Router configuration for GitHub Pages subdirectory
+  // GitHub Pages project sites are served from a repository subdirectory.
   router: {
-    base: '/'
+    base: process.env.NUXT_ROUTER_BASE || '/'
   },
 
   // Global page headers: https://go.nuxtjs.dev/config-head
